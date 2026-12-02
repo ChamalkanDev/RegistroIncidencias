@@ -1,4 +1,4 @@
-# Registro de Incidencias
+# Aplicación Registro de Incidencias
 
 Este proyecto es una aplicación Android desarrollada en Kotlin utilizando Jetpack Compose, con el objetivo de registrar problemas relacionados con computadoras y equipos informáticos.
 
