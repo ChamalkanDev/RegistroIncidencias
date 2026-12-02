@@ -2,7 +2,7 @@
 
 Este proyecto es una aplicación Android desarrollada en Kotlin utilizando Jetpack Compose, con el objetivo de registrar problemas relacionados con computadoras y equipos informáticos.
 
-La aplicación permite ingresar información sobre una falla, seleccionar el tipo de problema, establecer su prioridad y generar un reporte con un mensaje de confirmación.
+La aplicación permite ingresar información sobre una falla, seleccionar el tipo de problema, establecer su prioridad y guardar la incidencia en una base de datos local.
 
 Como parte de una nueva práctica, se agregó una sección de **Diagnóstico** con una lista de hasta cinco sensores disponibles. Cada sensor tiene una pantalla de prueba donde se muestran sus datos y un mensaje que ayuda a entender la lectura.
 
@@ -18,7 +18,8 @@ La aplicación permite:
 - Seleccionar la prioridad: Baja, Media o Alta.
 - Mostrar visualmente las opciones seleccionadas.
 - Registrar un problema mediante un botón.
-- Mostrar un mensaje de confirmación al crear el reporte.
+- Mostrar un mensaje de confirmación al guardar el reporte.
+- Consultar las incidencias guardadas en el dispositivo.
 - Avisar cuando alguno de los campos obligatorios está vacío.
 - Mostrar un logo en la pantalla principal.
 - Utilizar un fondo gris claro en la interfaz.
@@ -332,7 +333,18 @@ Las variables almacenan:
 
 La aplicación también calcula la orientación aproximada utilizando los valores del acelerómetro. Los campos del formulario usan `rememberSaveable` para conservar la información al volver de diagnóstico y ante recreaciones de la actividad.
 
-Por el momento, los reportes no se guardan en una base de datos.
+## Persistencia de incidencias con Room
+
+La base local guarda el título, la descripción, el tipo de problema y la prioridad con un ID autogenerado. **Incidencias guardadas** muestra los registros del más reciente al más antiguo.
+
+### Prueba de cierre y reapertura
+
+1. Registra una incidencia con un título fácil de identificar, como **Prueba de persistencia**. Espera la confirmación de guardado.
+2. Abre **Incidencias guardadas** y comprueba que aparecen los cuatro datos. Toma una captura.
+3. Fuerza la detención desde los ajustes de Android y abre la app de nuevo desde su icono. Conserva los datos de la app durante la prueba.
+4. Entra a **Incidencias guardadas**, verifica que sigue apareciendo el mismo registro y toma la segunda captura.
+
+La prueba instrumentada `IncidenciaPersistenciaTest` verifica la recuperación de una incidencia al cerrar y volver a abrir una base de Room en disco. Se ejecuta en un dispositivo o emulador con `gradlew.bat :app:connectedDebugAndroidTest` en Windows o `bash gradlew :app:connectedDebugAndroidTest` en macOS y Linux.
 
 ## Diseño de la aplicación
 
@@ -349,6 +361,7 @@ La pantalla principal contiene:
 - Indicador de la prioridad seleccionada.
 - Botón **Registrar problema**.
 - Mensaje de retroalimentación.
+- Botón **Incidencias guardadas** para consultar el historial.
 - Botón **Diagnóstico** para entrar a la lista de sensores.
 - Fondo gris claro.
 
@@ -373,7 +386,7 @@ Se utilizaron componentes de Material Design 3 para mantener una interfaz sencil
 Ejemplo de reporte:
 
 ```text
-Reporte creado correctamente
+Incidencia guardada correctamente
 Problema: Computadora no enciende
 Tipo: Hardware
 Prioridad: Alta
@@ -460,6 +473,7 @@ Se agregaron callbacks en MainActivity.kt para observar el ciclo de vida de la a
 - Android Studio.
 - Jetpack Compose.
 - Material Design 3.
+- Room 2.8.5 y KSP.
 - Android Sensor Framework.
 - SensorManager.
 - SensorEventListener.

@@ -63,6 +63,8 @@ import androidx.compose.ui.unit.dp
 import aplicacion.registroincidencias.ui.theme.RegistroIncidenciasTheme
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import kotlin.math.sqrt
 import kotlin.math.abs
@@ -76,9 +78,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Log.d(tag, "onCreate")
 
+        val incidenciasViewModel = ViewModelProvider(this)[IncidenciasViewModel::class.java]
         setContent {
             RegistroIncidenciasTheme {
-                RegistroIncidenciasApp()
+                RegistroIncidenciasApp(incidenciasViewModel)
             }
         }
     }
@@ -110,7 +113,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun RegistroIncidenciasApp() {
+private fun RegistroIncidenciasApp(viewModel: IncidenciasViewModel) {
 
     // -----------------------------------------
     // Variables de estado de campos
@@ -132,15 +135,22 @@ fun RegistroIncidenciasApp() {
         mutableStateOf("Media")
     }
 
-    var mensaje by rememberSaveable {
-        mutableStateOf("Aún no hay reporte creado")
-    }
+    val estadoGuardado by viewModel.estadoGuardado.collectAsStateWithLifecycle()
+    var mostrarIncidencias by rememberSaveable { mutableStateOf(false) }
 
     // Cambiamos de pantalla usando una variable sencilla.
     var mostrarDiagnostico by rememberSaveable { mutableStateOf(false) }
 
     if (mostrarDiagnostico) {
         PantallaDiagnostico(onVolver = { mostrarDiagnostico = false })
+        return
+    }
+
+    if (mostrarIncidencias) {
+        val estadoLista by viewModel.estadoLista.collectAsStateWithLifecycle(
+            initialValue = EstadoLista.Cargando
+        )
+        PantallaIncidencias(estadoLista, onVolver = { mostrarIncidencias = false })
         return
     }
 
@@ -280,8 +290,7 @@ fun RegistroIncidenciasApp() {
                 ) {
                     tipoProblema = "Hardware"
 
-                    mensaje =
-                        "Tipo seleccionado: Hardware"
+                    viewModel.mostrarMensaje("Tipo seleccionado: Hardware")
                 }
 
                 OpcionSeleccion(
@@ -291,8 +300,7 @@ fun RegistroIncidenciasApp() {
                 ) {
                     tipoProblema = "Software"
 
-                    mensaje =
-                        "Tipo seleccionado: Software"
+                    viewModel.mostrarMensaje("Tipo seleccionado: Software")
                 }
 
                 OpcionSeleccion(
@@ -302,8 +310,7 @@ fun RegistroIncidenciasApp() {
                 ) {
                     tipoProblema = "Red"
 
-                    mensaje =
-                        "Tipo seleccionado: Red"
+                    viewModel.mostrarMensaje("Tipo seleccionado: Red")
                 }
             }
 
@@ -381,8 +388,7 @@ fun RegistroIncidenciasApp() {
                 ) {
                     prioridad = "Baja"
 
-                    mensaje =
-                        "Prioridad seleccionada: Baja"
+                    viewModel.mostrarMensaje("Prioridad seleccionada: Baja")
                 }
 
                 OpcionSeleccion(
@@ -392,8 +398,7 @@ fun RegistroIncidenciasApp() {
                 ) {
                     prioridad = "Media"
 
-                    mensaje =
-                        "Prioridad seleccionada: Media"
+                    viewModel.mostrarMensaje("Prioridad seleccionada: Media")
                 }
 
                 OpcionSeleccion(
@@ -403,8 +408,7 @@ fun RegistroIncidenciasApp() {
                 ) {
                     prioridad = "Alta"
 
-                    mensaje =
-                        "Prioridad seleccionada: Alta"
+                    viewModel.mostrarMensaje("Prioridad seleccionada: Alta")
                 }
             }
 
@@ -434,32 +438,15 @@ fun RegistroIncidenciasApp() {
 
             Button(
                 onClick = {
-
                     focusManager.clearFocus()
-
-                    if (
-                        titulo.isNotBlank() &&
-                        descripcion.isNotBlank()
-                    ) {
-
-                        mensaje =
-                            "Reporte creado correctamente\n" +
-                                    "Problema: $titulo\n" +
-                                    "Tipo: $tipoProblema\n" +
-                                    "Prioridad: $prioridad"
-
-                    } else {
-
-                        mensaje =
-                            "Complete todos los campos"
-                    }
+                    viewModel.guardar(titulo, descripcion, tipoProblema, prioridad)
                 },
-
+                enabled = !estadoGuardado.guardando,
                 modifier = Modifier.fillMaxWidth()
             ) {
 
                 Text(
-                    text = "Registrar problema"
+                    text = if (estadoGuardado.guardando) "Guardando…" else "Registrar problema"
                 )
             }
 
@@ -472,10 +459,20 @@ fun RegistroIncidenciasApp() {
             // -----------------------------------------
 
             Text(
-                text = mensaje
+                text = estadoGuardado.mensaje
             )
 
             Spacer(modifier = Modifier.height(8.dp))
+
+            Button(
+                onClick = {
+                    focusManager.clearFocus()
+                    mostrarIncidencias = true
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Incidencias guardadas")
+            }
 
             // Botón para abrir la lista de sensores.
             Button(
